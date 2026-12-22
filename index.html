@@ -799,7 +799,14 @@ function render() {
       });
   }
 
-  updateHighlights();
+    updateHighlights();
+
+  simulation.on("tick", () => {
+    nodeSel.attr("transform", d => `translate(${d.x},${d.y})`);
+    linkSel.attr("d", curve);
+  });
+
+  simulation.restart();
 
   svg.on("click", () => {
     selectedId = null;
