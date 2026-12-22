@@ -15,7 +15,33 @@
     html,body{margin:0;width:100%;height:100%;overflow:hidden;background:radial-gradient(circle at top,#141922 0%,#0b0d10 62%);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}
     #app{display:flex;width:100vw;height:100vh;}
     #graph-wrap{flex:1;position:relative;overflow:hidden;}
-    #sidebar{width:380px;min-width:320px;max-width:440px;background:linear-gradient(180deg,var(--panel) 0%,var(--panel2) 100%);border-left:1px solid rgba(255,255,255,.08);box-shadow:var(--shadow);padding:18px;overflow-y:auto;}
+    {
+  display: none;
+  width: 380px;
+  min-width: 320px;
+  max-width: 440px;
+  box-sizing: border-box;
+  background: linear-gradient(180deg,var(--panel) 0%,var(--panel2) 100%);
+  border-left: 1px solid rgba(255,255,255,.08);
+  box-shadow: var(--shadow);
+  padding: 18px;
+  overflow-y: auto;
+}
+
+#sidebar.open {
+  display: block;
+}
+
+#sidebar.collapsed {
+  width: 52px;
+  min-width: 52px;
+  padding: 10px;
+  overflow: hidden;
+}
+
+#sidebar.collapsed #panel-body {
+  display: none;
+}
     #sidebar h2{margin:0 0 8px;font-size:20px;}
     #sidebar .sub{color:var(--muted);font-size:13px;margin-bottom:16px;line-height:1.5;}
     .meta-section{margin-bottom:18px;border-top:1px solid rgba(255,255,255,.08);padding-top:14px;}
@@ -66,6 +92,26 @@
   border-color: rgba(127,140,255,.45);
   background: rgba(127,140,255,.16);
 }
+    .panel-controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.panel-controls button {
+  background: rgba(255,255,255,.06);
+  color: var(--text);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 8px;
+  padding: 5px 11px;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.panel-controls button:hover {
+  background: rgba(127,140,255,.2);
+}
   </style>
 </head>
 <body>
@@ -85,10 +131,17 @@
     <svg id="svg"></svg>
   </div>
   <aside id="sidebar">
+  <div class="panel-controls">
+    <button id="minimize-panel" type="button" title="Minimize">—</button>
+    <button id="close-panel" type="button" title="Close">×</button>
+  </div>
+
+  <div id="panel-body">
     <h2 id="panel-title">Select a node</h2>
     <div class="sub" id="panel-sub">Metadata will appear here.</div>
     <div id="panel-content"></div>
-  </aside>
+  </div>
+</aside>
 </div>
 
 <script>
@@ -230,6 +283,17 @@ const tooltip = document.getElementById("tooltip");
 const sidebarTitle = document.getElementById("panel-title");
 const sidebarSub = document.getElementById("panel-sub");
 const sidebarContent = document.getElementById("panel-content");
+const sidebar = document.getElementById("sidebar");
+
+document.getElementById("close-panel").addEventListener("click", () => {
+  sidebar.classList.remove("open", "collapsed");
+  render();
+});
+
+document.getElementById("minimize-panel").addEventListener("click", () => {
+  sidebar.classList.toggle("collapsed");
+  render();
+});
 
 const gRoot = svg.append("g");
 const gBands = gRoot.append("g");
@@ -335,8 +399,11 @@ function render(){
     .on("click",(event,d) => {
       event.stopPropagation();
       selectedId = d.id;
+      sidebar.classList.add("open");
+      sidebar.classList.remove("collapsed");
       updateHighlights();
       updateSidebar(d);
+      render();
     });
 
   nodeSel.append("circle")
@@ -383,6 +450,7 @@ function render(){
 }
 
 render();
+window.addEventListener("resize", render);
 </script>
 </body>
 </html>
