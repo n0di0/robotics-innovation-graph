@@ -585,31 +585,16 @@ function render() {
   const w = wrap.clientWidth;
   const h = wrap.clientHeight;
 
-  const margin = { top: 90, right: 40, bottom: 55, left: 40 };
+  const margin = { top: 55, right: 55, bottom: 55, left: 55 };
   const innerW = Math.max(1, w - margin.left - margin.right);
   const innerH = Math.max(1, h - margin.top - margin.bottom);
 
+  const centerX = innerW / 2;
+  const centerY = innerH / 2;
+  const radius = Math.min(innerW, innerH) * 0.32;
+
   svg.attr("viewBox", [0, 0, w, h]);
   gRoot.attr("transform", `translate(${margin.left},${margin.top})`);
-
-  const xScale = d3.scaleLinear()
-    .domain(d3.extent(NODES, d => d.yearSort))
-    .range([90, innerW - 100]);
-
-  const clusters = Array.from(
-    d3.group(NODES, d => d.cluster),
-    ([key, vals]) => ({ key, vals })
-  );
-
-  const yScale = d3.scaleBand()
-    .domain(clusters.map(d => d.key))
-    .range([20, innerH - 30])
-    .padding(0.28);
-
-  NODES.forEach(n => {
-    n.x = xScale(n.yearSort);
-    n.y = yScale(n.cluster) + yScale.bandwidth() / 2;
-  });
 
   gBands.selectAll("*").remove();
   gGrid.selectAll("*").remove();
@@ -617,48 +602,76 @@ function render() {
   gNodes.selectAll("*").remove();
   gLabels.selectAll("*").remove();
 
-  gBands.selectAll("rect")
-    .data(clusters)
-    .enter()
-    .append("rect")
-    .attr("class", "cluster-band")
-    .attr("x", 0)
-    .attr("y", d => yScale(d.key) - 12)
-    .attr("width", innerW)
-    .attr("height", yScale.bandwidth() + 24)
-    .attr("rx", 16)
-    .attr("ry", 16);
+  const clusters = Array.from(
+    d3.group(
+      NODES.filter(d => d.id !== "Robotics"),
+      d => d.cluster
+    ),
+    ([key, vals]) => ({ key, vals })
+  );
 
-  gLabels.selectAll("text")
-    .data(clusters)
-    .enter()
-    .append("text")
-    .attr("class", "cluster-label")
-    .attr("x", 10)
-    .attr("y", d => yScale(d.key) - 16)
-    .text(d => d.key);
+  const clusterAngles = {
+    "Foundation": -Math.PI * 0.75,
+    "Industrial Robotics": -Math.PI * 0.5,
+    "Control and Sensing": -Math.PI * 0.25,
+    "Humanoid and Embodied": 0,
+    "Present": Math.PI * 0.25,
+    "Future-facing": Math.PI * 0.75
+  };
 
-  const ticks = xScale.ticks(8);
+  const clusterAnchors = new Map();
 
-  gGrid.selectAll("line")
-    .data(ticks)
-    .enter()
-    .append("line")
-    .attr("class", "gridline")
-    .attr("x1", d => xScale(d))
-    .attr("x2", d => xScale(d))
-    .attr("y1", -8)
-    .attr("y2", innerH + 10);
+  clusters.forEach(cluster => {
+    const angle = clusterAngles[cluster.key] ?? 0;
+    const anchorX = centerX + Math.cos(angle) * radius;
+    const anchorY = centerY + Math.sin(angle) * radius;
 
-  gGrid.selectAll("text")
-    .data(ticks)
-    .enter()
-    .append("text")
-    .attr("class", "axis-label")
-    .attr("x", d => xScale(d))
-    .attr("y", innerH + 32)
-    .attr("text-anchor", "middle")
-    .text(d => d);
+    clusterAnchors.set(cluster.key, {
+      x: anchorX,
+      y: anchorY
+    });
+
+    gLabels.append("text")
+      .attr("class", "cluster-label")
+      .attr("x", anchorX)
+      .attr("y", anchorY - 35)
+      .attr("text-anchor", "middle")
+      .text(cluster.key);
+  });
+
+  NODES.forEach(n => {
+    if (n.id === "Robotics") {
+      n.x = centerX;
+      n.y = centerY;
+      n.fx = centerX;
+      n.fy = centerY;
+      return;
+    }
+
+    const anchor = clusterAnchors.get(n.cluster);
+
+    n.x = anchor.x + (Math.random() - 0.5) * 35;
+    n.y = anchor.y + (Math.random() - 0.5) * 35;
+    n.fx = null;
+    n.fy = null;
+  });
+
+  const simulation = d3.forceSimulation(NODES)
+    .force("x", d3.forceX(d => {
+      if (d.id === "Robotics") return centerX;
+      return clusterAnchors.get(d.cluster).x;
+    }).strength(0.35))
+    .force("y", d3.forceY(d => {
+      if (d.id === "Robotics") return centerY;
+      return clusterAnchors.get(d.cluster).y;
+    }).strength(0.35))
+    .force("charge", d3.forceManyBody().strength(-12))
+    .force("collide", d3.forceCollide(d => d.id === "Robotics" ? 32 : 22))
+    .stop();
+
+  for (let i = 0; i < 180; i++) {
+    simulation.tick();
+  }
 
   const curve = d => {
     const s = nodeById.get(d.source);
@@ -666,9 +679,7 @@ function render() {
 
     if (!s || !t) return "";
 
-    const dx = Math.max(22, Math.abs(t.x - s.x) * 0.45);
-
-    return `M${s.x},${s.y} C${s.x + dx},${s.y} ${t.x - dx},${t.y} ${t.x},${t.y}`;
+    return `M${s.x},${s.y} L${t.x},${t.y}`;
   };
 
   const linkSel = gLinks.selectAll("path")
@@ -677,8 +688,12 @@ function render() {
     .append("path")
     .attr("class", "link")
     .attr("d", curve)
-    .style("stroke-width", "1px")
-    .style("opacity", 0);
+    .style("stroke-width", "1.2px")
+    .style("opacity", d =>
+      d.source === "Robotics" || d.target === "Robotics"
+        ? 0.13
+        : 0.55
+    );
 
   const nodeSel = gNodes.selectAll("g")
     .data(NODES)
@@ -692,17 +707,9 @@ function render() {
       tooltip.style.top = event.offsetY + "px";
       tooltip.innerHTML =
         `<strong>${escapeHtml(d.label)}</strong><br>${escapeHtml(d.description || "")}`;
-
-      d3.select(event.currentTarget)
-        .select("text")
-        .style("opacity", 1);
     })
-    .on("mouseleave", (event, d) => {
+    .on("mouseleave", () => {
       tooltip.style.opacity = 0;
-
-      d3.select(event.currentTarget)
-        .select("text")
-        .style("opacity", selectedId === d.id ? 1 : 0);
     })
     .on("click", (event, d) => {
       event.stopPropagation();
@@ -721,7 +728,7 @@ function render() {
     });
 
   nodeSel.append("circle")
-    .attr("r", 5)
+    .attr("r", d => d.id === "Robotics" ? 12 : 6)
     .attr("fill", d =>
       d.node_type === "category"
         ? getComputedStyle(document.documentElement).getPropertyValue("--category").trim()
@@ -733,7 +740,7 @@ function render() {
   nodeSel.append("text")
     .attr("x", 10)
     .attr("y", 4)
-    .style("opacity", 0)
+    .style("opacity", 0.9)
     .style("pointer-events", "none")
     .text(d => d.label);
 
@@ -754,7 +761,9 @@ function render() {
       .classed("dim", d => selected && !active.has(d.id));
 
     nodeSel.select("text")
-      .style("opacity", d => selected && d.id === selected.id ? 1 : 0);
+      .style("opacity", d =>
+        !selected || active.has(d.id) ? 1 : 0.25
+      );
 
     linkSel
       .classed(
@@ -765,10 +774,17 @@ function render() {
         "dim",
         d => selected && !(d.source === selected.id || d.target === selected.id)
       )
-      .style(
-        "opacity",
-        d => selected && (d.source === selected.id || d.target === selected.id) ? 0.75 : 0
-      );
+      .style("opacity", d => {
+        if (!selected) {
+          return d.source === "Robotics" || d.target === "Robotics"
+            ? 0.13
+            : 0.55;
+        }
+
+        return d.source === selected.id || d.target === selected.id
+          ? 0.9
+          : 0.08;
+      });
   }
 
   updateHighlights();
@@ -778,7 +794,6 @@ function render() {
     updateHighlights();
   });
 }
-
 
 render();
 window.addEventListener("resize", render);
