@@ -636,6 +636,15 @@ function render() {
       .attr("x", anchorX)
       .attr("y", anchorY - 45)
       .attr("text-anchor", "middle")
+      .style("fill", "#ffffff")
+      .style("font-size", "15px")
+      .style("font-weight", "700")
+      .style("letter-spacing", "1.2px")
+      .style("opacity", 1)
+      .style("paint-order", "stroke")
+      .style("stroke", "#101827")
+      .style("stroke-width", "5px")
+      .style("stroke-linejoin", "round")
       .text(cluster.key);
   });
 
