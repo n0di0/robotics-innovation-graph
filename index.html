@@ -238,8 +238,8 @@ function updateSidebar(d){
 function render(){
   const w = wrap.clientWidth, h = wrap.clientHeight;
   const margin = { top: 90, right: 40, bottom: 55, left: 40 };
-  const innerW = Math.max(400, w - margin.left - margin.right);
-  const innerH = Math.max(300, h - margin.top - margin.bottom);
+  const innerW = Math.max(1, w - margin.left - margin.right);
+  const innerH = Math.max(1, h - margin.top - margin.bottom);
 
   svg.attr("viewBox", [0,0,w,h]);
   gRoot.attr("transform", `translate(${margin.left},${margin.top})`);
