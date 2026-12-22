@@ -656,17 +656,29 @@ function render() {
     n.fy = null;
   });
 
-  const simulation = d3.forceSimulation(NODES)
+    const simulation = d3.forceSimulation(NODES)
     .force("x", d3.forceX(d => {
       if (d.id === "Robotics") return centerX;
       return clusterAnchors.get(d.cluster).x;
-    }).strength(0.35))
+    }).strength(0.22))
     .force("y", d3.forceY(d => {
       if (d.id === "Robotics") return centerY;
       return clusterAnchors.get(d.cluster).y;
-    }).strength(0.35))
+    }).strength(0.22))
     .force("charge", d3.forceManyBody().strength(-12))
     .force("collide", d3.forceCollide(d => d.id === "Robotics" ? 32 : 22))
+    .force("drift", alpha => {
+      const time = Date.now() / 1800;
+
+      NODES.forEach((d, i) => {
+        if (d.id === "Robotics") return;
+
+        d.vx += Math.sin(time + i) * 0.012 * alpha;
+        d.vy += Math.cos(time * 0.8 + i) * 0.012 * alpha;
+      });
+    })
+    .velocityDecay(0.35)
+    .alphaTarget(0.025)
     .stop();
 
   for (let i = 0; i < 180; i++) {
