@@ -585,13 +585,13 @@ function render() {
   const w = wrap.clientWidth;
   const h = wrap.clientHeight;
 
-  const margin = { top: 55, right: 55, bottom: 55, left: 55 };
+  const margin = { top: 65, right: 65, bottom: 65, left: 65 };
   const innerW = Math.max(1, w - margin.left - margin.right);
   const innerH = Math.max(1, h - margin.top - margin.bottom);
 
   const centerX = innerW / 2;
   const centerY = innerH / 2;
-  const radius = Math.min(innerW, innerH) * 0.32;
+  const radius = Math.min(innerW, innerH) * 0.37;
 
   svg.attr("viewBox", [0, 0, w, h]);
   gRoot.attr("transform", `translate(${margin.left},${margin.top})`);
@@ -634,7 +634,7 @@ function render() {
     gLabels.append("text")
       .attr("class", "cluster-label")
       .attr("x", anchorX)
-      .attr("y", anchorY - 35)
+      .attr("y", anchorY - 45)
       .attr("text-anchor", "middle")
       .text(cluster.key);
   });
@@ -650,13 +650,13 @@ function render() {
 
     const anchor = clusterAnchors.get(n.cluster);
 
-    n.x = anchor.x + (Math.random() - 0.5) * 35;
-    n.y = anchor.y + (Math.random() - 0.5) * 35;
+    n.x = anchor.x + (Math.random() - 0.5) * 45;
+    n.y = anchor.y + (Math.random() - 0.5) * 45;
     n.fx = null;
     n.fy = null;
   });
 
-    const simulation = d3.forceSimulation(NODES)
+  const simulation = d3.forceSimulation(NODES)
     .force("x", d3.forceX(d => {
       if (d.id === "Robotics") return centerX;
       return clusterAnchors.get(d.cluster).x;
@@ -665,8 +665,11 @@ function render() {
       if (d.id === "Robotics") return centerY;
       return clusterAnchors.get(d.cluster).y;
     }).strength(0.22))
-    .force("charge", d3.forceManyBody().strength(-12))
-    .force("collide", d3.forceCollide(d => d.id === "Robotics" ? 32 : 22))
+    .force("charge", d3.forceManyBody().strength(-18))
+    .force("collide", d3.forceCollide(d => {
+      if (d.id === "Robotics") return 38;
+      return 15 + Math.min(d.label.length * 1.15, 34);
+    }).iterations(3))
     .force("drift", alpha => {
       const time = Date.now() / 1800;
 
@@ -677,11 +680,11 @@ function render() {
         d.vy += Math.cos(time * 0.8 + i) * 0.012 * alpha;
       });
     })
-    .velocityDecay(0.35)
+    .velocityDecay(0.4)
     .alphaTarget(0.025)
     .stop();
 
-  for (let i = 0; i < 180; i++) {
+  for (let i = 0; i < 240; i++) {
     simulation.tick();
   }
 
@@ -750,8 +753,9 @@ function render() {
     );
 
   nodeSel.append("text")
-    .attr("x", 10)
-    .attr("y", 4)
+    .attr("x", d => d.x < centerX ? -10 : 10)
+    .attr("y", d => d.x < centerX ? -5 : 5)
+    .attr("text-anchor", d => d.x < centerX ? "end" : "start")
     .style("opacity", 0.9)
     .style("pointer-events", "none")
     .text(d => d.label);
@@ -799,7 +803,7 @@ function render() {
       });
   }
 
-    updateHighlights();
+  updateHighlights();
 
   simulation.on("tick", () => {
     nodeSel.attr("transform", d => `translate(${d.x},${d.y})`);
