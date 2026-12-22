@@ -42,6 +42,30 @@
     .node.highlight circle{stroke:#ffffff;stroke-width:2.2;}
     .node.selected circle{stroke:var(--accent);stroke-width:2.8;}
     .node.dim{opacity:.14;}
+    .nav {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  display: flex;
+  gap: 10px;
+  z-index: 10;
+}
+
+.pill {
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.08);
+  background: rgba(255,255,255,.04);
+  color: var(--text);
+  font-size: 13px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.pill:hover {
+  border-color: rgba(127,140,255,.45);
+  background: rgba(127,140,255,.16);
+}
   </style>
 </head>
 <body>
