@@ -580,6 +580,7 @@ svg.call(
     .on("zoom", event => gRoot.attr("transform", event.transform))
 );
 
+
 function render() {
   const w = wrap.clientWidth;
   const h = wrap.clientHeight;
@@ -675,7 +676,9 @@ function render() {
     .enter()
     .append("path")
     .attr("class", "link")
-    .attr("d", curve);
+    .attr("d", curve)
+    .style("stroke-width", "1px")
+    .style("opacity", 0);
 
   const nodeSel = gNodes.selectAll("g")
     .data(NODES)
@@ -689,9 +692,17 @@ function render() {
       tooltip.style.top = event.offsetY + "px";
       tooltip.innerHTML =
         `<strong>${escapeHtml(d.label)}</strong><br>${escapeHtml(d.description || "")}`;
+
+      d3.select(event.currentTarget)
+        .select("text")
+        .style("opacity", 1);
     })
-    .on("mouseleave", () => {
+    .on("mouseleave", (event, d) => {
       tooltip.style.opacity = 0;
+
+      d3.select(event.currentTarget)
+        .select("text")
+        .style("opacity", selectedId === d.id ? 1 : 0);
     })
     .on("click", (event, d) => {
       event.stopPropagation();
@@ -710,12 +721,7 @@ function render() {
     });
 
   nodeSel.append("circle")
-    .attr("r", d =>
-      9 + Math.min(
-        10,
-        LINKS.filter(l => l.source === d.id || l.target === d.id).length * 0.7
-      )
-    )
+    .attr("r", 5)
     .attr("fill", d =>
       d.node_type === "category"
         ? getComputedStyle(document.documentElement).getPropertyValue("--category").trim()
@@ -725,8 +731,10 @@ function render() {
     );
 
   nodeSel.append("text")
-    .attr("x", 12)
+    .attr("x", 10)
     .attr("y", 4)
+    .style("opacity", 0)
+    .style("pointer-events", "none")
     .text(d => d.label);
 
   function updateHighlights() {
@@ -745,6 +753,9 @@ function render() {
       .classed("selected", d => selected && d.id === selected.id)
       .classed("dim", d => selected && !active.has(d.id));
 
+    nodeSel.select("text")
+      .style("opacity", d => selected && d.id === selected.id ? 1 : 0);
+
     linkSel
       .classed(
         "highlight",
@@ -753,6 +764,10 @@ function render() {
       .classed(
         "dim",
         d => selected && !(d.source === selected.id || d.target === selected.id)
+      )
+      .style(
+        "opacity",
+        d => selected && (d.source === selected.id || d.target === selected.id) ? 0.75 : 0
       );
   }
 
@@ -763,6 +778,7 @@ function render() {
     updateHighlights();
   });
 }
+
 
 render();
 window.addEventListener("resize", render);
